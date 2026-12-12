@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live2D Rig Tuner & Texture Viewer (Static Demo)</title>
+  <style>
+    :root {
+      --bg: #0f1420;
+      --surface: #171e2e;
+      --surface-2: #1f2940;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Noto Sans SC", sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+    .tabs {
+      display: flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    select, input[type="text"], input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: #293654; border-color: rgba(148, 163, 184, 0.35); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover { background: var(--accent-hover); }
+    .btn.ok {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    .btn.sm { padding: 4px 8px; font-size: 11.5px; }
+    .btn.active-chip {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: var(--accent);
+      color: #c7d2fe;
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+    .view {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+    .view.active { display: flex; }
+
+    /* === TAB 1: MOUTH TUNER === */
+    .tuner-stage-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid var(--border);
+    }
+    .subbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 14px;
+      background: rgba(23, 30, 46, 0.7);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .subbar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .vowel-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 8px;
+      padding: 10px;
+      overflow: hidden;
+    }
+    .vowel-grid.solo {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr;
+    }
+    .vowel-card {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vowel-card.bg-dark { background: #141a2b; }
+    .vowel-card.bg-checker {
+      background-color: #cbd5e1;
+      background-image:
+        linear-gradient(45deg, #94a3b8 25%, transparent 25%),
+        linear-gradient(-45deg, #94a3b8 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #94a3b8 75%),
+        linear-gradient(-45deg, transparent 75%, #94a3b8 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .vowel-card.hidden-solo { display: none; }
+    .vowel-card canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .vowel-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(15, 20, 32, 0.82);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+    .vowel-hint {
+      position: absolute;
+      bottom: 6px;
+      right: 8px;
+      background: rgba(15, 20, 32, 0.65);
+      color: #cbd5e1;
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .inspector {
+      width: 370px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      overflow-y: auto;
+      padding: 14px;
+      gap: 14px;
+    }
+    .section {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .part-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .part-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .part-pill.selected {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.2);
+      color: #fff;
+    }
+    .part-pill .eye-toggle {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 12px;
+    }
+    .part-pill .eye-toggle.off { opacity: 0.35; }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 68px;
+      align-items: center;
+      gap: 8px;
+    }
+    .slider-row span { color: var(--muted); font-size: 12px; }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .slider-row input[type="number"] { width: 100%; text-align: right; padding: 3px 6px; font-family: ui-monospace, monospace; }
+    .code-box {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      background: #0b0f19;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      color: #a5b4fc;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* === TAB 2: TEXTURE VIEWER === */
+    .tex-sidebar {
+      width: 310px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .tex-filters {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .tex-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tex-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+    }
+    .tex-item:hover { border-color: rgba(148, 163, 184, 0.4); }
+    .tex-item.selected { border-color: var(--accent); background: rgba(99, 102, 241, 0.16); }
+    .tex-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      object-fit: contain;
+      background-color: #cbd5e1;
+      background-image:
+        linear-gradient(45deg, #94a3b8 25%, transparent 25%),
+        linear-gradient(-45deg, #94a3b8 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #94a3b8 75%),
+        linear-gradient(-45deg, transparent 75%, #94a3b8 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+    }
+    .tex-meta { min-width: 0; flex: 1; }
+    .tex-id { font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tex-sub { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; margin-top: 2px; }
+
+    .tex-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .tex-canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+    .tex-canvas-wrap:active { cursor: grabbing; }
+    .tex-canvas-wrap.drag-over {
+      outline: 3px dashed var(--accent);
+      outline-offset: -8px;
+    }
+    .tex-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .tex-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.err { background: var(--danger); color: #fff; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span>Live2D Rig Tuner</span>
+      <span class="badge" id="packBadge">Loading...</span><span class="badge" style="background:rgba(16,185,129,0.16);color:#6ee7b7;border-color:rgba(16,185,129,0.35)">Static Browser Demo (No Backend)</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="mouth">Mouth Position Tuner (6 Vowels)</button>
+      <button class="tab-btn" data-tab="texture">Texture Viewer (All Parts)</button>
+    </div>
+    <div class="header-actions">
+      <select id="charSelect" title="Character Pack"></select>
+      <button class="btn" id="reloadBtn" title="Reload PNGs & rig.json from disk">Reload Disk</button>
+      <a class="btn primary" id="openStudioLink" href="#" target="_blank" rel="noopener">Open Studio ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: MOUTH POSITION TUNER -->
+    <section class="view active" id="view-mouth">
+      <div class="tuner-stage-col">
+        <div class="subbar">
+          <label>Zoom <input type="range" id="mouthZoom" min="1.5" max="12.0" step="0.1" value="5.2" style="width:110px" /><span id="mouthZoomVal">5.20x</span></label>
+          <label>Pan Y <input type="range" id="mouthPanY" min="-0.60" max="0.60" step="0.01" value="0.00" style="width:90px" /></label>
+          <label><input type="checkbox" id="showGuide" checked /> Lip Guide Line</label>
+          <label><input type="checkbox" id="showBox" /> Selected Bounds</label>
+          <div style="display:flex;gap:4px;margin-left:auto">
+            <button class="btn sm active-chip" data-mbg="light">Light</button>
+            <button class="btn sm" data-mbg="dark">Dark</button>
+            <button class="btn sm" data-mbg="checker">Checker</button>
+            <button class="btn sm" id="exitSoloBtn" style="display:none">Show All 6</button>
+          </div>
+        </div>
+        <div class="vowel-grid" id="vowelGrid"></div>
+      </div>
+
+      <aside class="inspector">
+        <div class="section">
+          <div class="section-title">
+            <span>Mouth Parts (6 Layers)</span>
+            <label style="text-transform:none;font-weight:500;color:var(--text);display:flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" id="lockCavityLip" checked /> Lock Cavity + Lip
+            </label>
+          </div>
+          <div class="part-pills" id="mouthPartPills"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span id="selectedMouthLabel">Adjust: mouth_pout</span>
+            <button class="btn sm" id="resetPartBtn">Reset Part</button>
+          </div>
+          <div class="slider-row">
+            <span>Offset X</span>
+            <input type="range" id="slDx" min="-20" max="20" step="0.1" value="0" />
+            <input type="number" id="numDx" step="0.1" value="0" />
+          </div>
+          <div class="slider-row">
+            <span>Offset Y</span>
+            <input type="range" id="slDy" min="-20" max="20" step="0.1" value="0" />
+            <input type="number" id="numDy" step="0.1" value="0" />
+          </div>
+          <div class="slider-row">
+            <span>Scale X</span>
+            <input type="range" id="slSx" min="0.40" max="1.60" step="0.01" value="1" />
+            <input type="number" id="numSx" step="0.01" value="1" />
+          </div>
+          <div class="slider-row">
+            <span>Scale Y</span>
+            <input type="range" id="slSy" min="0.40" max="1.60" step="0.01" value="1" />
+            <input type="number" id="numSy" step="0.01" value="1" />
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)">
+            <span>Scale Anchor:</span>
+            <label style="cursor:pointer"><input type="radio" name="anchorY" value="center" checked /> Center</label>
+            <label style="cursor:pointer"><input type="radio" name="anchorY" value="top" /> Top Lip</label>
+          </div>
+          <div class="code-box" id="liveBoundsReadout"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title"><span>Save & Apply to Studio</span></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn primary" id="saveRigBtn" style="flex:1;justify-content:center">Save to rig.json</button>
+            <button class="btn" id="resetAllBtn">Reset All</button>
+          </div>
+          <button class="btn" id="copyJsonBtn" style="justify-content:center">Copy Mouth Bounds JSON</button>
+          <div style="font-size:11.5px;color:var(--muted);line-height:1.45">
+            Saving writes directly to <code>public/characters/&lt;id&gt;/rig.json</code> (auto-backed up in <code>assets-src/&lt;id&gt;/.rig-backups/</code>). Refresh Studio (<b>Ctrl+Shift+R</b>) to see changes live.
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- TAB 2: TEXTURE VIEWER -->
+    <section class="view" id="view-texture">
+      <aside class="tex-sidebar">
+        <div class="tex-filters">
+          <input type="text" id="texSearch" placeholder="Search part id / name..." />
+          <div class="chip-row" id="groupChips"></div>
+        </div>
+        <div class="tex-list" id="texList"></div>
+      </aside>
+
+      <div class="tex-main">
+        <div class="subbar">
+          <button class="btn sm" id="texFitBtn">Fit</button>
+          <button class="btn sm" data-tzoom="1">100%</button>
+          <button class="btn sm" data-tzoom="2">200%</button>
+          <button class="btn sm" data-tzoom="4">400%</button>
+          <button class="btn sm" data-tzoom="8">800%</button>
+          <span id="texZoomLabel" style="color:var(--muted);font-family:monospace;min-width:46px">100%</span>
+          <span style="color:var(--border)">|</span>
+          <select id="texBgSelect" title="Backdrop">
+            <option value="checker">Checkerboard</option>
+            <option value="dark">Dark (#111827)</option>
+            <option value="light">White (#FFFFFF)</option>
+            <option value="green">Chroma Green</option>
+            <option value="red">Halo Check Red</option>
+          </select>
+          <select id="texChanSelect" title="Channel">
+            <option value="rgba">RGBA</option>
+            <option value="rgb">RGB Only</option>
+            <option value="alpha">Alpha Mask</option>
+          </select>
+          <label><input type="checkbox" id="texPivotChk" checked /> Pivot</label>
+          <label><input type="checkbox" id="texGridChk" checked /> Pixel Grid (≥400%)</label>
+          <div style="display:flex;gap:6px;margin-left:auto">
+            <button class="btn sm" id="revealFileBtn">Reveal File</button>
+            <a class="btn sm" id="downloadPngBtn" download>Download PNG</a>
+            <label class="btn sm ok" style="cursor:pointer">
+              Replace PNG
+              <input type="file" id="replacePngInput" accept="image/png" hidden />
+            </label>
+          </div>
+        </div>
+        <div class="tex-canvas-wrap" id="texCanvasWrap">
+          <canvas id="texCanvas"></canvas>
+        </div>
+        <div class="tex-footer">
+          <span id="texInfoLeft">Select a part to inspect.</span>
+          <span id="texInfoRight">Scroll to zoom · Drag to pan · Drop a .png here to replace texture</span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+const VOWELS = [
+  { id: 'REST', label: 'REST (Closed)', params: { open: 0, form: 0.25, funnel: 0, pucker: 0, mx: 0 } },
+  { id: 'A',    label: 'A (あ)',        params: { open: 0.95, form: 0.45, funnel: 0.15, pucker: 0, mx: 0 } },
+  { id: 'I',    label: 'I (い)',        params: { open: 0.34, form: 1.0,  funnel: 0,    pucker: 0, mx: 0 } },
+  { id: 'U',    label: 'U (う)',        params: { open: 0.42, form: -0.45, funnel: 0.55, pucker: 0.92, mx: 0 } },
+  { id: 'E',    label: 'E (え)',        params: { open: 0.62, form: 0.65, funnel: 0.05, pucker: 0, mx: 0 } },
+  { id: 'O',    label: 'O (お)',        params: { open: 0.82, form: -0.35, funnel: 0.95, pucker: 0.48, mx: 0 } },
+];
+
+const DEFAULT_MOUTH_IDS = ['mouth_closed', 'mouth_corner_shadow', 'mouth_cavity', 'mouth_lip_open', 'mouth_teeth', 'mouth_tongue', 'mouth_pout'];
+
+const state = {
+  charId: new URLSearchParams(location.search).get('char') || '',
+  studioUrl: 'http://localhost:5173',
+  pack: null,
+  rig: null,
+  origRig: null,
+  partStats: {},
+  mouthIds: [...DEFAULT_MOUTH_IDS],
+  dirty: false,
+  images: new Map(),
+  cacheBust: Date.now(),
+
+  // Mouth tuner state
+  selectedMouthId: 'mouth_pout',
+  mouthVisible: {},
+  mouthAdj: {}, // per partId: { dx, dy, sx, sy, anchorY }
+  soloVowel: null,
+  mouthZoom: 5.2,
+  mouthPanY: 0.0,
+  showGuide: true,
+  showBox: false,
+  mouthBg: 'light',
+  glContexts: [],
+
+  // Texture viewer state
+  texGroup: 'all',
+  texQuery: '',
+  selectedTexId: null,
+  texZoom: 1,
+  texPanX: 0,
+  texPanY: 0,
+  texBg: 'checker',
+  texChan: 'rgba',
+  texShowPivot: true,
+  texShowGrid: true,
+  texAlphaCache: new Map(),
+  customUrls: new Map(),
+  packsList: [],
+};
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function evalBezierPath1D(t, p0, p1, p2, p3) {
+  const u = 1 - t;
+  return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+}
+
+function toCanvasPx(pair, rig) {
+  if (!Array.isArray(pair) || pair.length < 2) return [rig.canvasWidth * 0.5, rig.canvasHeight * 0.3];
+  const isSchema2 = rig.schema === 2;
+  if (isSchema2 || pair[0] > 1.5 || pair[1] > 1.5) return [pair[0], pair[1]];
+  return [pair[0] * rig.canvasWidth, pair[1] * rig.canvasHeight];
+}
+
+function getEffectiveBounds(partId) {
+  const basePart = state.origRig.parts.find((p) => p.id === partId);
+  if (!basePart) return null;
+  const adj = state.mouthAdj[partId] || { dx: 0, dy: 0, sx: 1, sy: 1, anchorY: 'center' };
+  const b = basePart.bounds;
+  const cx = b.x + b.w * 0.5;
+  const nw = b.w * adj.sx;
+  const nh = b.h * adj.sy;
+  const nx = cx - nw * 0.5 + adj.dx;
+  const ny = (adj.anchorY === 'top' ? b.y : b.y + b.h * 0.5 - nh * 0.5) + adj.dy;
+  return {
+    x: Number(nx.toFixed(2)),
+    y: Number(ny.toFixed(2)),
+    w: Number(Math.max(1, nw).toFixed(2)),
+    h: Number(Math.max(1, nh).toFixed(2)),
+  };
+}
+
+// === MINI WEBGL2 ENGINE MATCHING src/engine/webglRenderer.ts EXACTLY ===
+const VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 a_pos;
+layout(location=1) in vec2 a_uv;
+uniform vec2 u_canvasSize;
+uniform vec2 u_viewportSize;
+uniform vec2 u_focus;
+uniform float u_zoom;
+uniform vec2 u_pan;
+out vec2 v_uv;
+void main() {
+  v_uv = a_uv;
+  float ma = u_canvasSize.x / u_canvasSize.y;
+  float va = u_viewportSize.x / u_viewportSize.y;
+  float sx = va > ma ? ma / va : 1.0;
+  float sy = va > ma ? 1.0 : va / ma;
+  vec2 norm = ((a_pos - u_focus) / u_canvasSize) * 2.0;
+  norm.y = -norm.y;
+  gl_Position = vec4(vec2(norm.x * sx, norm.y * sy) * u_zoom + u_pan, 0.0, 1.0);
+}`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+uniform sampler2D u_tex;
+uniform float u_opacity;
+uniform int u_mode; // 0=normal, 1=stencil, 2=solid color
+uniform vec4 u_color;
+out vec4 outColor;
+void main() {
+  if (u_mode == 2) { outColor = u_color; return; }
+  vec4 c = texture(u_tex, v_uv);
+  if (u_mode == 1) {
+    if (c.a < 0.08) discard;
+    outColor = vec4(1.0);
+    return;
+  }
+  if (c.a <= 0.002) discard;
+  outColor = vec4(c.rgb * u_opacity, c.a * u_opacity);
+}`;
+
+function initMiniGL(canvas) {
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, stencil: true, premultipliedAlpha: true });
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, VS); gl.compileShader(vs);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, FS); gl.compileShader(fs);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const posBuf = gl.createBuffer();
+  const uvBuf = gl.createBuffer();
+  const idxBuf = gl.createBuffer();
+  const textures = new Map();
+
+  const uCanvasSize = gl.getUniformLocation(prog, 'u_canvasSize');
+  const uViewportSize = gl.getUniformLocation(prog, 'u_viewportSize');
+  const uFocus = gl.getUniformLocation(prog, 'u_focus');
+  const uZoom = gl.getUniformLocation(prog, 'u_zoom');
+  const uPan = gl.getUniformLocation(prog, 'u_pan');
+  const uOpacity = gl.getUniformLocation(prog, 'u_opacity');
+  const uMode = gl.getUniformLocation(prog, 'u_mode');
+  const uColor = gl.getUniformLocation(prog, 'u_color');
+
+  function uploadTextures() {
+    for (const tex of textures.values()) gl.deleteTexture(tex);
+    textures.clear();
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    for (const [id, img] of state.images.entries()) {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      textures.set(id, t);
+    }
+  }
+
+  function buildDeformedMesh(part, vp) {
+    const isMouth = state.mouthIds.includes(part.id);
+    const b = isMouth ? getEffectiveBounds(part.id) : part.bounds;
+    const cols = Math.max(2, part.meshCols || 6);
+    const rows = Math.max(2, part.meshRows || 4);
+    const pos = new Float32Array((cols + 1) * (rows + 1) * 2);
+    const uvs = new Float32Array((cols + 1) * (rows + 1) * 2);
+    const idx = new Uint16Array(cols * rows * 6);
+
+    const { open: mouthOpen, form: mouthForm, funnel: mouthFunnel, pucker: mouthPucker, mx: mouthX } = vp;
+    const fMouthScaleX = 0.86 + mouthForm * 0.28 - mouthFunnel * 0.32 - mouthPucker * 0.38;
+    const fMouthScaleY = 0.24 + mouthOpen * 0.92 + mouthFunnel * 0.24 - mouthPucker * 0.16;
+    const fMouthShiftX = mouthX * 7.5;
+    const boxCx = b.x + b.w * 0.5;
+    const boxCy = b.y + b.h * 0.5;
+
+    let vi = 0;
+    for (let r = 0; r <= rows; r++) {
+      const v = r / rows;
+      const by0 = b.y + v * b.h;
+      for (let c = 0; c <= cols; c++) {
+        const u = c / cols;
+        const bx0 = b.x + u * b.w;
+        let x = bx0, y = by0;
+        if (part.id.startsWith('mouth_closed') || part.id.startsWith('mouth_corner_shadow')) {
+          const cornerCurve = evalBezierPath1D(u, 1.0, -0.15, -0.15, 1.0);
+          const wf = Math.max(0.45, 0.92 + mouthForm * 0.22 - mouthPucker * 0.36);
+          x = boxCx + (x - boxCx) * wf + fMouthShiftX;
+          y -= mouthForm * 5.0 * cornerCurve;
+        } else if (part.id.startsWith('mouth_pout')) {
+          const psx = 0.72 + mouthFunnel * 0.40 - mouthPucker * 0.20;
+          const psy = 0.52 + mouthOpen * 0.68 + mouthFunnel * 0.16 - mouthPucker * 0.14;
+          x = boxCx + (x - boxCx) * psx + fMouthShiftX * 0.85;
+          y = boxCy + (y - boxCy) * psy;
+        } else if (part.id.startsWith('mouth_cavity') || part.id.startsWith('mouth_lip_open')) {
+          const topY = b.y + b.h * 0.24;
+          const cornerLift = evalBezierPath1D(u, 1.0, 0.0, 0.0, 1.0) * (1 - v * 0.65);
+          x = boxCx + (x - boxCx) * Math.max(0.42, fMouthScaleX) + fMouthShiftX;
+          y = topY + (y - topY) * fMouthScaleY - mouthForm * 4.2 * cornerLift;
+        } else if (part.id.startsWith('mouth_teeth')) {
+          const topY = b.y + b.h * 0.22;
+          x = boxCx + (x - boxCx) * Math.max(0.55, fMouthScaleX * 0.94) + fMouthShiftX * 0.96;
+          y = topY + (y - topY) * (0.55 + mouthOpen * 0.45) - mouthForm * 1.5;
+        } else if (part.id.startsWith('mouth_tongue')) {
+          const topY = b.y + b.h * 0.15;
+          x = boxCx + (x - boxCx) * Math.max(0.5, fMouthScaleX * 0.95) + fMouthShiftX * 0.96;
+          y = topY + (y - topY) * (0.38 + mouthOpen * 0.8) + mouthOpen * 3.2 + mouthPucker * 2.2;
+        }
+        pos[vi] = x; pos[vi + 1] = y;
+        uvs[vi] = u; uvs[vi + 1] = v;
+        vi += 2;
+      }
+    }
+    let ii = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const tl = r * (cols + 1) + c, tr = tl + 1, bl = tl + cols + 1, br = bl + 1;
+        idx[ii++] = tl; idx[ii++] = bl; idx[ii++] = tr;
+        idx[ii++] = tr; idx[ii++] = bl; idx[ii++] = br;
+      }
+    }
+    return { pos, uvs, idx, b };
+  }
+
+  function drawMesh(tex, mesh, opacity, mode = 0, color = [1, 0, 0, 1]) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.pos, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.uvs, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.DYNAMIC_DRAW);
+
+    if (tex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+    }
+    gl.uniform1f(uOpacity, opacity);
+    gl.uniform1i(uMode, mode);
+    gl.uniform4fv(uColor, color);
+    gl.drawElements(gl.TRIANGLES, mesh.idx.length, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function drawLine(pts, color) {
+    const arr = new Float32Array(pts);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.disableVertexAttribArray(1);
+    gl.uniform1i(uMode, 2);
+    gl.uniform4fv(uColor, color);
+    gl.drawArrays(gl.LINES, 0, pts.length / 2);
+  }
+
+  function renderVowel(vp) {
+    if (!state.rig) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dw = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const dh = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== dw || canvas.height !== dh) {
+      canvas.width = dw; canvas.height = dh;
+    }
+    gl.viewport(0, 0, dw, dh);
+    gl.clearStencil(0);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+
+    gl.useProgram(prog);
+    gl.uniform2f(uCanvasSize, state.rig.canvasWidth, state.rig.canvasHeight);
+    gl.uniform2f(uViewportSize, dw, dh);
+    const mc = toCanvasPx(state.rig.mouthCenter, state.rig);
+    gl.uniform2f(uFocus, mc[0], mc[1] - 12);
+    gl.uniform1f(uZoom, state.mouthZoom);
+    gl.uniform2f(uPan, 0, state.mouthPanY);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    const { open: mouthOpen, funnel: mouthFunnel, pucker: mouthPucker } = vp;
+    const poutBlend = Math.max(0, Math.min(1, Math.max((mouthPucker - 0.30) * 2.2, (mouthFunnel - 0.42) * 2.1)));
+    const openAlpha = Math.max(0, Math.min(1, (mouthOpen - 0.06) * 6.5));
+
+    const stencilRefs = { eye_R_sclera: 1, eye_L_sclera: 2, mouth_cavity: 3, body_inner: 4 };
+    const sorted = [...state.rig.parts].sort((a, b) => a.zIndex - b.zIndex);
+
+    for (const part of sorted) {
+      if (part.visible === false) continue;
+      if (part.id.endsWith('_closed') && part.id.startsWith('eye_')) continue;
+      if (part.id.endsWith('_starry')) continue;
+      if (state.mouthIds.includes(part.id) && state.mouthVisible[part.id] === false) continue;
+
+      let op = part.opacity ?? 1;
+      if (part.id.startsWith('mouth_closed') || part.id.startsWith('mouth_corner_shadow')) op *= Math.max(0, Math.min(1, 1 - (mouthOpen - 0.04) * 7.0));
+      else if (part.id.startsWith('mouth_pout')) op *= openAlpha * poutBlend;
+      else if (part.id.startsWith('mouth_cavity') || part.id.startsWith('mouth_lip_open') || part.id.startsWith('mouth_tongue')) op *= openAlpha * (1 - poutBlend * 0.96);
+      else if (part.id.startsWith('mouth_teeth')) op *= openAlpha * (1 - poutBlend * 0.96) * Math.max(0.18, 1 - mouthPucker * 0.65 - mouthFunnel * 0.35);
+
+      if (op <= 0.005) continue;
+      const tex = textures.get(part.id);
+      if (!tex) continue;
+      const mesh = buildDeformedMesh(part, vp);
+
+      // Write stencil mask if this part is a mask host
+      if (stencilRefs[part.id]) {
+        const ref = stencilRefs[part.id];
+        gl.enable(gl.STENCIL_TEST);
+        gl.stencilMask(0xff);
+        gl.stencilFunc(gl.ALWAYS, ref, 0xff);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+        gl.colorMask(false, false, false, false);
+        drawMesh(tex, mesh, 1.0, 1);
+        gl.colorMask(true, true, true, true);
+        gl.disable(gl.STENCIL_TEST);
+      }
+
+      if (part.clipBy && stencilRefs[part.clipBy]) {
+        gl.enable(gl.STENCIL_TEST);
+        gl.stencilMask(0x00);
+        gl.stencilFunc(gl.EQUAL, stencilRefs[part.clipBy], 0xff);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+      } else {
+        gl.disable(gl.STENCIL_TEST);
+      }
+
+      drawMesh(tex, mesh, op, 0);
+    }
+
+    gl.disable(gl.STENCIL_TEST);
+
+    // Optional REST lip center guide line
+    if (state.showGuide) {
+      const closedB = getEffectiveBounds('mouth_closed');
+      if (closedB) {
+        const gy = closedB.y + closedB.h * 0.5;
+        const gx = closedB.x + closedB.w * 0.5;
+        drawLine([gx - 65, gy, gx + 65, gy, gx, gy - 28, gx, gy + 28], [0.22, 0.74, 0.97, 0.55]);
+      }
+    }
+
+    // Optional selected mouth part bounding box
+    if (state.showBox) {
+      const sb = getEffectiveBounds(state.selectedMouthId);
+      if (sb) {
+        const { x, y, w, h } = sb;
+        drawLine([x, y, x + w, y, x + w, y, x + w, y + h, x + w, y + h, x, y + h, x, y + h, x, y], [0.98, 0.45, 0.09, 0.9]);
+      }
+    }
+  }
+
+  return { uploadTextures, renderVowel };
+}
+
+function buildVowelCards() {
+  const grid = document.getElementById('vowelGrid');
+  grid.innerHTML = '';
+  state.glContexts = [];
+  for (const v of VOWELS) {
+    const card = document.createElement('div');
+    card.className = 'vowel-card';
+    card.dataset.vid = v.id;
+    card.innerHTML = `<canvas></canvas><div class="vowel-tag">${v.label}</div><div class="vowel-hint">Click to zoom solo</div>`;
+    card.addEventListener('click', () => {
+      state.soloVowel = state.soloVowel === v.id ? null : v.id;
+      updateSoloLayout();
+      renderAllVowels();
+    });
+    grid.appendChild(card);
+    const cv = card.querySelector('canvas');
+    state.glContexts.push({ vowel: v, card, glObj: initMiniGL(cv) });
+  }
+}
+
+function updateSoloLayout() {
+  const grid = document.getElementById('vowelGrid');
+  const exitBtn = document.getElementById('exitSoloBtn');
+  grid.classList.toggle('solo', Boolean(state.soloVowel));
+  exitBtn.style.display = state.soloVowel ? 'inline-flex' : 'none';
+  for (const item of state.glContexts) {
+    const hide = state.soloVowel && state.soloVowel !== item.vowel.id;
+    item.card.classList.toggle('hidden-solo', Boolean(hide));
+    item.card.querySelector('.vowel-hint').textContent = state.soloVowel ? 'Click to show all 6' : 'Click to zoom solo';
+  }
+}
+
+function renderAllVowels() {
+  for (const item of state.glContexts) {
+    if (state.soloVowel && state.soloVowel !== item.vowel.id) continue;
+    item.glObj.renderVowel(item.vowel.params);
+  }
+  updateBoundsReadout();
+}
+
+function renderMouthPills() {
+  const wrap = document.getElementById('mouthPartPills');
+  wrap.innerHTML = '';
+  for (const id of state.mouthIds) {
+    if (!state.rig.parts.some((p) => p.id === id)) continue;
+    const pill = document.createElement('div');
+    pill.className = 'part-pill' + (state.selectedMouthId === id ? ' selected' : '');
+    const short = id.replace('mouth_', '');
+    pill.innerHTML = `<span>${short}</span><button class="eye-toggle ${state.mouthVisible[id] ? '' : 'off'}" title="Toggle visibility">${state.mouthVisible[id] ? '👁' : '🚫'}</button>`;
+    pill.addEventListener('click', (e) => {
+      if (e.target.classList.contains('eye-toggle')) {
+        state.mouthVisible[id] = !state.mouthVisible[id];
+        renderMouthPills();
+        renderAllVowels();
+        return;
+      }
+      state.selectedMouthId = id;
+      renderMouthPills();
+      syncSlidersToSelected();
+      renderAllVowels();
+    });
+    wrap.appendChild(pill);
+  }
+}
+
+function syncSlidersToSelected() {
+  const id = state.selectedMouthId;
+  const adj = state.mouthAdj[id] || { dx: 0, dy: 0, sx: 1, sy: 1, anchorY: 'center' };
+  document.getElementById('selectedMouthLabel').textContent = `Adjust: ${id}`;
+  document.getElementById('slDx').value = adj.dx;
+  document.getElementById('numDx').value = adj.dx;
+  document.getElementById('slDy').value = adj.dy;
+  document.getElementById('numDy').value = adj.dy;
+  document.getElementById('slSx').value = adj.sx;
+  document.getElementById('numSx').value = adj.sx;
+  document.getElementById('slSy').value = adj.sy;
+  document.getElementById('numSy').value = adj.sy;
+  document.querySelectorAll('input[name="anchorY"]').forEach((r) => { r.checked = r.value === adj.anchorY; });
+  updateBoundsReadout();
+}
+
+function updateBoundsReadout() {
+  if (!state.origRig) return;
+  const id = state.selectedMouthId;
+  const b = getEffectiveBounds(id);
+  const orig = state.origRig.parts.find((p) => p.id === id)?.bounds;
+  if (!b || !orig) return;
+  document.getElementById('liveBoundsReadout').textContent =
+    `${id}:\n  orig: { x: ${orig.x}, y: ${orig.y}, w: ${orig.w}, h: ${orig.h} }\n  now:  { x: ${b.x}, y: ${b.y}, w: ${b.w}, h: ${b.h} }`;
+}
+
+function applyAdjChange(key, val) {
+  const lock = document.getElementById('lockCavityLip').checked;
+  const targets =
+    lock && (state.selectedMouthId === 'mouth_cavity' || state.selectedMouthId === 'mouth_lip_open')
+      ? ['mouth_cavity', 'mouth_lip_open']
+      : [state.selectedMouthId];
+  for (const tid of targets) {
+    if (!state.mouthAdj[tid]) state.mouthAdj[tid] = { dx: 0, dy: 0, sx: 1, sy: 1, anchorY: 'center' };
+    state.mouthAdj[tid][key] = val;
+  }
+  state.dirty = true;
+  document.getElementById('saveRigBtn').textContent = 'Save to rig.json *';
+  syncSlidersToSelected();
+  renderAllVowels();
+}
+
+// === TAB 2: TEXTURE VIEWER ===
+function renderTexList() {
+  const list = document.getElementById('texList');
+  list.innerHTML = '';
+  if (!state.rig) return;
+  const q = state.texQuery.trim().toLowerCase();
+  const filtered = state.rig.parts.filter((p) => {
+    if (state.texGroup !== 'all' && p.group !== state.texGroup) return false;
+    if (q && !p.id.toLowerCase().includes(q) && !(p.name || '').toLowerCase().includes(q) && !(p.nameZh || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  for (const p of filtered) {
+    const st = state.partStats[p.id];
+    const rel = String(p.src || '').replace(/^\.\//, '');
+    const item = document.createElement('div');
+    item.className = 'tex-item' + (state.selectedTexId === p.id ? ' selected' : '');
+    item.innerHTML = `
+      <img class="tex-thumb" src="${assetUrl(rel)}" loading="lazy" />
+      <div class="tex-meta">
+        <div class="tex-id">${p.id}</div>
+        <div class="tex-sub">
+          <span>${st ? `${st.width}×${st.height}` : '?'}</span>
+          <span>z:${p.zIndex} · ${st ? `${(st.bytes / 1024).toFixed(1)}KB` : ''}</span>
+        </div>
+      </div>`;
+    item.addEventListener('click', () => {
+      state.selectedTexId = p.id;
+      renderTexList();
+      fitTextureView();
+    });
+    list.appendChild(item);
+  }
+}
+
+function getProcessedTexCanvas(partId, mode) {
+  const img = state.images.get(partId);
+  if (!img) return null;
+  if (mode === 'rgba') return img;
+  const key = `${partId}:${mode}:${state.cacheBust}`;
+  if (state.texAlphaCache.has(key)) return state.texAlphaCache.get(key);
+  const off = document.createElement('canvas');
+  off.width = img.naturalWidth;
+  off.height = img.naturalHeight;
+  const ctx = off.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const idata = ctx.getImageData(0, 0, off.width, off.height);
+  const d = idata.data;
+  if (mode === 'alpha') {
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3];
+      d[i] = a; d[i + 1] = a; d[i + 2] = a; d[i + 3] = 255;
+    }
+  } else if (mode === 'rgb') {
+    for (let i = 0; i < d.length; i += 4) {
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(idata, 0, 0);
+  state.texAlphaCache.set(key, off);
+  return off;
+}
+
+function fitTextureView() {
+  const wrap = document.getElementById('texCanvasWrap');
+  const img = state.images.get(state.selectedTexId);
+  if (!img || !wrap.clientWidth) return;
+  const pad = 48;
+  const sx = (wrap.clientWidth - pad * 2) / img.naturalWidth;
+  const sy = (wrap.clientHeight - pad * 2) / img.naturalHeight;
+  state.texZoom = Math.max(0.25, Math.min(12, Math.min(sx, sy)));
+  state.texPanX = 0;
+  state.texPanY = 0;
+  renderTextureCanvas();
+}
+
+function renderTextureCanvas() {
+  const wrap = document.getElementById('texCanvasWrap');
+  const cv = document.getElementById('texCanvas');
+  if (!wrap.clientWidth || !wrap.clientHeight) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dw = Math.floor(wrap.clientWidth * dpr);
+  const dh = Math.floor(wrap.clientHeight * dpr);
+  if (cv.width !== dw || cv.height !== dh) { cv.width = dw; cv.height = dh; }
+
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+
+  // Backdrop
+  if (state.texBg === 'dark') { ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, W, H); }
+  else if (state.texBg === 'light') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); }
+  else if (state.texBg === 'green') { ctx.fillStyle = '#00ff00'; ctx.fillRect(0, 0, W, H); }
+  else if (state.texBg === 'red') { ctx.fillStyle = '#ff2040'; ctx.fillRect(0, 0, W, H); }
+  else {
+    const s = 14;
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#94a3b8';
+    for (let y = 0; y < H; y += s) {
+      for (let x = ((y / s) % 2) * s; x < W; x += s * 2) ctx.fillRect(x, y, s, s);
+    }
+  }
+
+  const part = state.rig?.parts.find((p) => p.id === state.selectedTexId);
+  const srcImg = getProcessedTexCanvas(state.selectedTexId, state.texChan);
+  if (!part || !srcImg) return;
+
+  const iw = srcImg.naturalWidth || srcImg.width;
+  const ih = srcImg.naturalHeight || srcImg.height;
+  const zw = iw * state.texZoom;
+  const zh = ih * state.texZoom;
+  const x0 = W * 0.5 - zw * 0.5 + state.texPanX;
+  const y0 = H * 0.5 - zh * 0.5 + state.texPanY;
+
+  ctx.imageSmoothingEnabled = state.texZoom < 3;
+  ctx.drawImage(srcImg, x0, y0, zw, zh);
+
+  // Outer texture frame
+  ctx.strokeStyle = 'rgba(99, 102, 241, 0.7)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x0 - 0.5, y0 - 0.5, zw + 1, zh + 1);
+
+  // Pixel grid when zoomed >= 4x
+  if (state.texShowGrid && state.texZoom >= 4) {
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let px = 1; px < iw; px++) {
+      const gx = Math.round(x0 + px * state.texZoom) + 0.5;
+      if (gx >= 0 && gx <= W) { ctx.moveTo(gx, Math.max(0, y0)); ctx.lineTo(gx, Math.min(H, y0 + zh)); }
+    }
+    for (let py = 1; py < ih; py++) {
+      const gy = Math.round(y0 + py * state.texZoom) + 0.5;
+      if (gy >= 0 && gy <= H) { ctx.moveTo(Math.max(0, x0), gy); ctx.lineTo(Math.min(W, x0 + zw), gy); }
+    }
+    ctx.stroke();
+  }
+
+  // Pivot crosshair mapped from rig bounds (supports both schema 1 normalized [0..1] and schema 2 pixel pivots)
+  if (state.texShowPivot && part.bounds && part.pivot) {
+    const [pivX, pivY] = toCanvasPx(part.pivot, state.rig);
+    const u = (pivX - part.bounds.x) / part.bounds.w;
+    const v = (pivY - part.bounds.y) / part.bounds.h;
+    const px = x0 + u * zw;
+    const py = y0 + v * zh;
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px - 14, py); ctx.lineTo(px + 14, py);
+    ctx.moveTo(px, py - 14); ctx.lineTo(px, py + 14);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  document.getElementById('texZoomLabel').textContent = `${Math.round(state.texZoom * 100)}%`;
+  const st = state.partStats[part.id];
+  const rel = String(part.src || '').replace(/^\.\//, '');
+  const dl = document.getElementById('downloadPngBtn');
+  dl.href = assetUrl(rel);
+  dl.download = `${part.id}.png`;
+  document.getElementById('texInfoLeft').textContent =
+    `${part.id} (${part.group}, z=${part.zIndex}) · PNG ${iw}×${ih} (${st ? (st.bytes / 1024).toFixed(1) : '?'} KB) · mesh ${part.meshCols}×${part.meshRows}` +
+    (part.clipBy ? ` · clipBy=${part.clipBy}` : '') +
+    ` · bounds=(${part.bounds.x}, ${part.bounds.y}, ${part.bounds.w}, ${part.bounds.h})`;
+}
+
+// === DATA LOADING ===
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Failed loading ${url}`));
+    img.src = url;
+  });
+}
+
+function assetUrl(rel) {
+  if (state.customUrls.has(rel)) return state.customUrls.get(rel);
+  return './' + encodeURI(rel) + '?t=' + state.cacheBust;
+}
+
+async function loadCharacter(charId) {
+  state.charId = charId;
+  state.cacheBust = Date.now();
+  state.texAlphaCache.clear();
+  document.getElementById('openStudioLink').href = `${state.studioUrl}/?char=${encodeURIComponent(charId)}`;
+
+  const pack = state.packsList.find((p) => p.id === charId) || state.packsList[0];
+  const res = await fetch(pack.rigUrl + '?t=' + state.cacheBust);
+  if (!res.ok) throw new Error('Failed to load rig.json');
+  const rigData = await res.json();
+  const data = { pack, rig: rigData, partStats: {} };
+
+  state.pack = data.pack;
+  state.rig = data.rig;
+  state.origRig = JSON.parse(JSON.stringify(data.rig));
+  state.partStats = {};
+  state.mouthIds = data.rig.parts.filter((p) => p.id.startsWith('mouth_')).map((p) => p.id);
+  state.mouthVisible = Object.fromEntries(state.mouthIds.map((id) => [id, true]));
+  state.mouthAdj = Object.fromEntries(state.mouthIds.map((id) => [id, { dx: 0, dy: 0, sx: 1, sy: 1, anchorY: 'center' }]));
+  if (!state.mouthIds.includes(state.selectedMouthId)) {
+    state.selectedMouthId = state.mouthIds.includes('mouth_pout') ? 'mouth_pout' : (state.mouthIds[0] || '');
+  }
+  state.dirty = false;
+  document.getElementById('saveRigBtn').textContent = 'Save to rig.json';
+  document.getElementById('packBadge').textContent = `${data.pack.name} · ${data.rig.parts.length} parts · schema ${data.rig.schema === 2 ? 2 : 1}`;
+
+  // Load all part PNGs
+  state.images.clear();
+  await Promise.all(
+    data.rig.parts.map(async (p) => {
+      const rel = String(p.src || '').replace(/^\.\//, '');
+      const img = await loadImage(assetUrl(rel));
+      state.images.set(p.id, img);
+      state.partStats[p.id] = { width: img.naturalWidth, height: img.naturalHeight, bytes: 0 };
+    })
+  );
+
+  for (const item of state.glContexts) item.glObj.uploadTextures();
+
+  // Build group chips for Texture Viewer
+  const groups = ['all', ...new Set(data.rig.parts.map((p) => p.group))];
+  const chipWrap = document.getElementById('groupChips');
+  chipWrap.innerHTML = '';
+  for (const g of groups) {
+    const b = document.createElement('button');
+    b.className = 'btn sm' + (state.texGroup === g ? ' active-chip' : '');
+    b.textContent = g;
+    b.addEventListener('click', () => {
+      state.texGroup = g;
+      chipWrap.querySelectorAll('button').forEach((x) => x.classList.toggle('active-chip', x === b));
+      renderTexList();
+    });
+    chipWrap.appendChild(b);
+  }
+
+  if (!state.selectedTexId || !data.rig.parts.some((p) => p.id === state.selectedTexId)) {
+    state.selectedTexId = data.rig.parts.find((p) => p.id === 'face_base')?.id || data.rig.parts[0]?.id;
+  }
+
+  renderMouthPills();
+  syncSlidersToSelected();
+  renderAllVowels();
+  renderTexList();
+  fitTextureView();
+}
+
+async function replaceCurrentPng(file) {
+  if (!state.selectedTexId || !file) return;
+  const part = state.rig.parts.find((p) => p.id === state.selectedTexId);
+  if (!part) return;
+  const buf = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  if (buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) {
+    toast('Invalid PNG file signature', true);
+    return;
+  }
+  const rel = String(part.src || '').replace(/^\.\//, '');
+  const blobUrl = URL.createObjectURL(file);
+  state.customUrls.set(rel, blobUrl);
+  const img = await loadImage(blobUrl);
+  state.images.set(part.id, img);
+  state.partStats[part.id] = { width: img.naturalWidth, height: img.naturalHeight, bytes: file.size };
+  state.texAlphaCache.clear();
+  for (const item of state.glContexts) item.glObj.uploadTextures();
+  renderAllVowels();
+  renderTexList();
+  fitTextureView();
+  toast(`Swapped ${state.selectedTexId}.png in browser (${img.naturalWidth}×${img.naturalHeight})!`);
+}
+
+// === WIRE EVENTS ===
+buildVowelCards();
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${tab}`));
+    if (tab === 'mouth') setTimeout(renderAllVowels, 30);
+    else setTimeout(fitTextureView, 30);
+  });
+});
+
+document.getElementById('charSelect').addEventListener('change', (e) => loadCharacter(e.target.value));
+document.getElementById('reloadBtn').addEventListener('click', async () => {
+  await loadCharacter(state.charId);
+  toast('Reloaded textures & rig.json from disk');
+});
+
+document.getElementById('mouthZoom').addEventListener('input', (e) => {
+  state.mouthZoom = Number(e.target.value);
+  document.getElementById('mouthZoomVal').textContent = `${state.mouthZoom.toFixed(2)}x`;
+  renderAllVowels();
+});
+document.getElementById('mouthPanY').addEventListener('input', (e) => {
+  state.mouthPanY = Number(e.target.value);
+  renderAllVowels();
+});
+document.getElementById('showGuide').addEventListener('change', (e) => { state.showGuide = e.target.checked; renderAllVowels(); });
+document.getElementById('showBox').addEventListener('change', (e) => { state.showBox = e.target.checked; renderAllVowels(); });
+document.getElementById('exitSoloBtn').addEventListener('click', () => { state.soloVowel = null; updateSoloLayout(); renderAllVowels(); });
+
+document.querySelectorAll('[data-mbg]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.mouthBg = btn.dataset.mbg;
+    document.querySelectorAll('[data-mbg]').forEach((b) => b.classList.toggle('active-chip', b === btn));
+    for (const item of state.glContexts) {
+      item.card.classList.remove('bg-dark', 'bg-checker');
+      if (state.mouthBg === 'dark') item.card.classList.add('bg-dark');
+      if (state.mouthBg === 'checker') item.card.classList.add('bg-checker');
+    }
+  });
+});
+
+for (const [sl, num, key] of [
+  ['slDx', 'numDx', 'dx'],
+  ['slDy', 'numDy', 'dy'],
+  ['slSx', 'numSx', 'sx'],
+  ['slSy', 'numSy', 'sy'],
+]) {
+  document.getElementById(sl).addEventListener('input', (e) => applyAdjChange(key, Number(e.target.value)));
+  document.getElementById(num).addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v)) applyAdjChange(key, v);
+  });
+}
+document.querySelectorAll('input[name="anchorY"]').forEach((r) => {
+  r.addEventListener('change', (e) => { if (e.target.checked) applyAdjChange('anchorY', e.target.value); });
+});
+
+document.getElementById('resetPartBtn').addEventListener('click', () => {
+  const lock = document.getElementById('lockCavityLip').checked;
+  const targets =
+    lock && (state.selectedMouthId === 'mouth_cavity' || state.selectedMouthId === 'mouth_lip_open')
+      ? ['mouth_cavity', 'mouth_lip_open']
+      : [state.selectedMouthId];
+  for (const t of targets) state.mouthAdj[t] = { dx: 0, dy: 0, sx: 1, sy: 1, anchorY: 'center' };
+  syncSlidersToSelected();
+  renderAllVowels();
+});
+
+document.getElementById('resetAllBtn').addEventListener('click', () => {
+  for (const id of state.mouthIds) state.mouthAdj[id] = { dx: 0, dy: 0, sx: 1, sy: 1, anchorY: 'center' };
+  state.dirty = false;
+  document.getElementById('saveRigBtn').textContent = 'Save to rig.json';
+  syncSlidersToSelected();
+  renderAllVowels();
+  toast('Reset all mouth adjustments');
+});
+
+document.getElementById('copyJsonBtn').addEventListener('click', async () => {
+  const out = {};
+  for (const id of state.mouthIds) {
+    const b = getEffectiveBounds(id);
+    if (b) out[id] = b;
+  }
+  await navigator.clipboard.writeText(JSON.stringify(out, null, 2));
+  toast('Copied mouth bounds JSON');
+});
+
+document.getElementById('saveRigBtn').addEventListener('click', async () => {
+  const updates = state.mouthIds
+    .filter((id) => state.origRig.parts.some((p) => p.id === id))
+    .map((id) => {
+      const b = getEffectiveBounds(id);
+      const orig = state.origRig.parts.find((p) => p.id === id);
+      const [ox, oy] = toCanvasPx(orig.pivot, state.origRig);
+      const adj = state.mouthAdj[id] || { dx: 0, dy: 0 };
+      return { id, bounds: b, pivotPx: [ox + adj.dx, oy + adj.dy] };
+    });
+  await navigator.clipboard?.writeText(JSON.stringify(updates, null, 2)).catch(() => {});
+  toast('Static demo: copied updated mouth bounds JSON to clipboard! (Run server.mjs locally to save to disk)');
+});
+
+// Arrow-key micro-nudging on Mouth Position Tuner tab (±0.1px, Shift ±1.0px)
+window.addEventListener('keydown', (e) => {
+  if (!document.getElementById('view-mouth').classList.contains('active')) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  const step = e.shiftKey ? 1.0 : 0.1;
+  const adj = state.mouthAdj[state.selectedMouthId] || { dx: 0, dy: 0, sx: 1, sy: 1, anchorY: 'center' };
+  if (e.key === 'ArrowLeft') { e.preventDefault(); applyAdjChange('dx', Number((adj.dx - step).toFixed(2))); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); applyAdjChange('dx', Number((adj.dx + step).toFixed(2))); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); applyAdjChange('dy', Number((adj.dy - step).toFixed(2))); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); applyAdjChange('dy', Number((adj.dy + step).toFixed(2))); }
+});
+
+// Texture viewer events
+document.getElementById('texSearch').addEventListener('input', (e) => { state.texQuery = e.target.value; renderTexList(); });
+document.getElementById('texFitBtn').addEventListener('click', fitTextureView);
+document.querySelectorAll('[data-tzoom]').forEach((b) => {
+  b.addEventListener('click', () => { state.texZoom = Number(b.dataset.tzoom); state.texPanX = 0; state.texPanY = 0; renderTextureCanvas(); });
+});
+document.getElementById('texBgSelect').addEventListener('change', (e) => { state.texBg = e.target.value; renderTextureCanvas(); });
+document.getElementById('texChanSelect').addEventListener('change', (e) => { state.texChan = e.target.value; renderTextureCanvas(); });
+document.getElementById('texPivotChk').addEventListener('change', (e) => { state.texShowPivot = e.target.checked; renderTextureCanvas(); });
+document.getElementById('texGridChk').addEventListener('change', (e) => { state.texShowGrid = e.target.checked; renderTextureCanvas(); });
+
+document.getElementById('revealFileBtn').addEventListener('click', () => {
+  toast('Static demo: Reveal File opens your OS file manager when running locally.');
+});
+
+document.getElementById('replacePngInput').addEventListener('change', (e) => {
+  if (e.target.files?.[0]) replaceCurrentPng(e.target.files[0]);
+  e.target.value = '';
+});
+
+const texWrap = document.getElementById('texCanvasWrap');
+let dragging = false, lastX = 0, lastY = 0;
+texWrap.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  state.texPanX += e.clientX - lastX;
+  state.texPanY += e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  renderTextureCanvas();
+});
+texWrap.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+  state.texZoom = Math.max(0.2, Math.min(16, state.texZoom * factor));
+  renderTextureCanvas();
+}, { passive: false });
+texWrap.addEventListener('dragover', (e) => { e.preventDefault(); texWrap.classList.add('drag-over'); });
+texWrap.addEventListener('dragleave', () => texWrap.classList.remove('drag-over'));
+texWrap.addEventListener('drop', (e) => {
+  e.preventDefault();
+  texWrap.classList.remove('drag-over');
+  const f = e.dataTransfer?.files?.[0];
+  if (f) replaceCurrentPng(f);
+});
+
+window.addEventListener('resize', () => { renderAllVowels(); renderTextureCanvas(); });
+
+// Bootstrap
+const packsRes = await fetch('./demo-packs.json');
+const { packs, studioUrl } = await packsRes.json();
+state.packsList = packs;
+if (studioUrl) state.studioUrl = studioUrl;
+const sel = document.getElementById('charSelect');
+for (const p of packs) {
+  const opt = document.createElement('option');
+  opt.value = p.id;
+  opt.textContent = `${p.name} (${p.id})`;
+  sel.appendChild(opt);
+}
+const initId = packs.some((p) => p.id === state.charId) ? state.charId : packs[0].id;
+sel.value = initId;
+await loadCharacter(initId);
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "studioUrl": "https://github.com/Misakago/langcore-live2d-studio",
+  "packs": [
+    {
+      "id": "langcore",
+      "order": 0,
+      "name": "LangChan (Default · schema 1)",
+      "rigUrl": "./model/rig.json"
+    },
+    {
+      "id": "dafeiyu",
+      "order": 1,
+      "name": "DaFeiYu (schema 2)",
+      "rigUrl": "./characters/dafeiyu/rig.json"
+    }
+  ]
+}
